@@ -5,17 +5,13 @@
 - `sw.js`: cache app shell dan pustaka PDF/EPUB untuk penggunaan offline.
 - `manifest.webmanifest` dan `icons/`: identitas aplikasi saat dipasang.
 
-## Deploy ke GitHub Pages / hosting HTTPS
-1. Ekstrak seluruh isi folder ini.
-2. Letakkan `index.html`, `sw.js`, `manifest.webmanifest`, dan folder `icons/` pada direktori yang sama di repository/hosting.
-3. Aktifkan GitHub Pages (atau hosting HTTPS).
-4. Buka URL aplikasi saat online satu kali dan tunggu service worker selesai terpasang.
-5. Di Chrome Android, gunakan tombol **Pasang** jika muncul, atau menu browser → **Tambahkan ke layar utama**.
-6. Setelah itu, buka aplikasi dari ikon saat offline.
-
-## Catatan penting
-- PWA tidak dapat diunduh dan disiapkan secara offline dari kunjungan pertama. Perangkat harus membuka URL online sekali agar file aplikasi dan pustaka pembaca tersimpan.
-- Buku PDF/EPUB dan progres disimpan di IndexedDB perangkat/browser. Data tidak otomatis tersinkron ke perangkat lain.
-- Jangan hapus data situs/browser jika ingin mempertahankan buku lokal. Gunakan fitur cadangan DeepRead secara berkala.
-- Service worker hanya berjalan pada HTTPS (GitHub Pages mendukung HTTPS) atau localhost.
-- Setelah memperbarui aplikasi, naikkan konstanta `VERSION` di `sw.js` agar cache lama diganti.
+## describe
+Selesai membaca bukan berarti paham. DeepRead membantu Anda memastikan isi buku benar-benar menempel di kepala, bukan sekadar lewat di depan mata.
+Impor buku PDF atau EPUB milik Anda, baca dengan nyaman, lalu uji pemahaman Anda sendiri sebelum lanjut ke bab berikutnya.
+Yang bisa Anda lakukan
+Baca tanpa gangguan: tema gelap atau terang, ukuran huruf bisa diatur, dan posisi terakhir selalu diingat.
+Tandai dan catat: highlight, bookmark, dan catatan per kategori (ide, pertanyaan, wawasan, penerapan, koneksi, tidak setuju), dengan satu ketukan kembali ke kalimat aslinya.
+Uji diri sendiri: buat pertanyaan di akhir bab, jawab dengan kata-kata Anda sendiri, lalu bandingkan dengan teks aslinya.
+Ulangi di waktu yang tepat: review terjadwal pada hari ke-1, 3, 7, 14, dan 30 supaya ingatan bertahan.
+Catat waktu baca: sesi baca yang hanya menghitung waktu aktif, tanpa lencana atau tekanan.
+Privasi penuh: tanpa akun, tanpa server, tanpa pelacakan. Buku dan catatan Anda tersimpan di perangkat sendiri, dan bisa dicadangkan kapan saja.
