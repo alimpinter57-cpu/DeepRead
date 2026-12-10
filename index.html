@@ -425,8 +425,8 @@ async function epubAdapter(blob,el,cb){
 function flash(me,t){var l=document.getElementById('rl');if(!l)return;l.textContent=t;setTimeout(function(){if(R===me&&me.a&&l)l.textContent=me.a.label()},2000)}
 async function refresh(me){me.anns=await db.annotations.where('bookId').equals(me.id).toArray();if(me.a)me.a.setAnns(me.anns)}
 async function addAnn(me,s,cat,note){
- try{var n=Date.now();await db.annotations.add({id:uid(),bookId:me.id,location:s.loc,selectedText:s.text,category:cat,note:note,color:CAT[cat][1],anchor:s.anchor,createdAt:n,updatedAt:n});await refresh(me);flash(me,'Tersimpan')}
- catch(e){flash(me,'Gagal menyimpan: '+(e.message||e))}
+ try{if(!dbState.ok||!db)throw new Error(dbState.msg||'Database lokal belum siap.');var n=Date.now();await db.annotations.add({id:uid(),bookId:me.id,location:s.loc,selectedText:s.text,category:cat,note:note,color:CAT[cat][1],anchor:s.anchor,createdAt:n,updatedAt:n});await refresh(me);flash(me,'Tersimpan di perangkat')}
+ catch(e){flash(me,'Gagal menyimpan: '+(e.message||e));throw e}
 }
 async function addBm(me){
  if(!me.a)return;
@@ -435,10 +435,15 @@ async function addBm(me){
 }
 function noteSheet(o){
  var m=document.createElement('div'),sh=document.createElement('div');m.className='modal';sh.className='sheet';m.appendChild(sh);
- sh.innerHTML='<h2>'+o.title+'</h2>'+(o.cat?'<label for="nc">Kategori</label><select id="nc">'+Object.keys(CAT).map(function(k){return '<option value="'+k+'"'+(k===o.cat?' selected':'')+'>'+CAT[k][0]+'</option>'}).join('')+'</select>':'')+'<label for="nt">'+o.lab+'</label><textarea id="nt" rows="4"></textarea><div class="row"><button id="nx">Batal</button><button id="ns" class="primary">Simpan</button></div>';
+ sh.innerHTML='<h2>'+o.title+'</h2>'+(o.cat?'<label for="nc">Kategori</label><select id="nc">'+Object.keys(CAT).map(function(k){return '<option value="'+k+'"'+(k===o.cat?' selected':'')+'>'+CAT[k][0]+'</option>'}).join('')+'</select>':'')+'<label for="nt">'+o.lab+'</label><textarea id="nt" rows="4"></textarea><div id="nsmsg" class="msg err" role="status" hidden></div><div class="row"><button id="nx">Batal</button><button id="ns" class="primary">Simpan</button></div>';
  var q=function(i){return sh.querySelector('#'+i)};q('nt').value=o.val||'';
  q('nx').onclick=function(){m.remove()};m.onclick=function(e){if(e.target===m)m.remove()};
- q('ns').onclick=function(){var c=o.cat?q('nc').value:null,t=q('nt').value.trim();m.remove();o.onSave(c,t)};
+ q('ns').onclick=async function(){
+  var cat=o.cat?q('nc').value:null,t=q('nt').value.trim(),b=q('ns'),msg=q('nsmsg');
+  if(b.disabled)return;b.disabled=true;b.textContent='Menyimpan…';msg.hidden=true;
+  try{await o.onSave(cat,t);m.remove()}
+  catch(e){msg.hidden=false;msg.textContent='Gagal menyimpan. Data tetap di formulir; coba lagi. '+(e&&e.message||e);b.disabled=false;b.textContent='Coba lagi'}
+ };
  document.body.appendChild(m);q('nt').focus();
 }
 function wireAnn(me,a){
@@ -446,8 +451,8 @@ function wireAnn(me,a){
  a.onSelect(function(s){P=s;me.sel=s;$('sbt').textContent='\u201c'+(s.text.length>80?s.text.slice(0,80)+'\u2026':s.text)+'\u201d';$('sb').hidden=false});
  var done=function(){P=null;$('sb').hidden=true;a.clearSel()};
  $('sbx').onclick=done;
- $('sbh').onclick=function(){if(P)addAnn(me,P,'idea','').then(done)};
- $('sbn').onclick=function(){var s=P;if(!s)return;noteSheet({title:'Catatan baru',cat:'idea',lab:'Catatan Anda',val:'',onSave:function(c,t){addAnn(me,s,c,t).then(done)}})};
+ $('sbh').onclick=function(){if(P)addAnn(me,P,'idea','').then(done).catch(function(){})};
+ $('sbn').onclick=function(){var s=P;if(!s)return;noteSheet({title:'Catatan baru',cat:'idea',lab:'Catatan Anda',val:'',onSave:function(c,t){return addAnn(me,s,c,t).then(done)}})};
 }
 async function openList(me,tab){
  var m=document.createElement('div'),sh=document.createElement('div');m.className='modal';sh.className='sheet';m.appendChild(sh);
@@ -482,7 +487,13 @@ function sessUi(){
  var e=document.getElementById('rse');if(e)e.hidden=!S;
  var t=document.getElementById('rst');if(t)t.textContent=S?DUR(S.activeSeconds):'';
 }
-function sessSave(){if(S)db.sessions.update(S.id,{status:S.status,activeSeconds:Math.round(S.activeSeconds)}).catch(function(){})}
+function sessSave(){
+ if(!S||!dbState.ok)return Promise.resolve(false);
+ var s=S;
+ return db.sessions.update(s.id,{status:s.status,activeSeconds:Math.round(s.activeSeconds)}).then(function(){return true}).catch(function(e){
+  var l=document.getElementById('rl');if(l)l.textContent='⚠ sesi belum tersimpan: '+(e&&e.message||e);return false
+ });
+}
 function sessTick(){
  if(!S)return;var n=Date.now(),d=(n-S.last)/1000;S.last=n;
  if(S.status==='active'&&!document.hidden){S.activeSeconds+=Math.min(d,5);if(++stc%5===0)sessSave()}
@@ -506,9 +517,10 @@ async function sessToggle(me){
 }
 function sessEnd(me){
  var s=S;if(!s)return;s.status='paused';sessSave();
- noteSheet({title:'Selesai sesi \u00b7 '+DUR(s.activeSeconds),lab:'Catatan sesi (opsional)',val:'',onSave:async function(c,t){
-  try{await db.sessions.update(s.id,{status:'completed',endedAt:Date.now(),activeSeconds:Math.round(s.activeSeconds),note:t})}catch(e){}
-  if(S===s)S=null;sessUi();flash(me,'Sesi selesai')}});
+ noteSheet({title:'Selesai sesi · '+DUR(s.activeSeconds),lab:'Catatan sesi (opsional)',val:'',onSave:async function(c,t){
+  await db.sessions.update(s.id,{status:'completed',endedAt:Date.now(),activeSeconds:Math.round(s.activeSeconds),note:t});
+  if(S===s)S=null;sessUi();flash(me,'Sesi selesai tersimpan di perangkat')
+ }});
 }
 function qFields(){return '<label for="qt">Jenis pertanyaan</label><select id="qt">'+Object.keys(QT).map(function(k){return '<option value="'+k+'">'+QT[k][0]+'</option>'}).join('')+'</select><label for="qq">Pertanyaan</label><textarea id="qq" rows="3"></textarea>'}
 function bindQ(w){var last='',f=function(){var t=QT[w.q('qt').value][1],c=w.q('qq').value;if(!c||c===last)w.q('qq').value=t;last=t};w.q('qt').onchange=f;f()}
@@ -517,12 +529,15 @@ function cpSheet(me){
  w.sh.innerHTML='<h2>Checkpoint baru</h2><label for="cs">Nama bagian</label><input id="cs" placeholder="mis. Bab 2: Kebiasaan"><label for="ce">Cuplikan sumber (opsional)</label><textarea id="ce" rows="2"></textarea>'+qFields()+'<div id="cm" class="msg err" hidden></div><div class="row"><button id="cx">Batal</button><button id="cv" class="primary">Simpan</button></div>';
  w.q('ce').value=(me.sel&&me.sel.text)||'';bindQ(w);w.q('cx').onclick=w.x;
  w.q('cv').onclick=async function(){
-  var q=w.q('qq').value.trim();if(!q){w.q('cm').hidden=false;w.q('cm').textContent='Pertanyaan tidak boleh kosong.';return}
+  var btn=w.q('cv'),q=w.q('qq').value.trim();if(!q){w.q('cm').hidden=false;w.q('cm').textContent='Pertanyaan tidak boleh kosong.';return}
+  if(btn.disabled)return;btn.disabled=true;btn.textContent='Menyimpan…';
   try{
+   if(!dbState.ok||!db)throw new Error(dbState.msg||'Database lokal belum siap.');
    var c={id:uid(),bookId:me.id,location:me.a.loc(),sectionTitle:w.q('cs').value.trim(),excerpt:w.q('ce').value.trim(),createdAt:Date.now()};
-   await db.transaction('rw',db.checkpoints,db.questions,async function(){await db.checkpoints.add(c);await db.questions.add({id:uid(),checkpointId:c.id,question:q,type:w.q('qt').value})});
-   w.x();flash(me,'Checkpoint tersimpan');
-  }catch(e){w.q('cm').hidden=false;w.q('cm').textContent='Gagal menyimpan: '+(e.message||e)}
+   var question={id:uid(),checkpointId:c.id,question:q,type:w.q('qt').value};
+   await db.transaction('rw',db.checkpoints,db.questions,async function(){await db.checkpoints.add(c);await db.questions.add(question)});
+   w.x();flash(me,'Checkpoint tersimpan di perangkat');
+  }catch(e){w.q('cm').hidden=false;w.q('cm').textContent='Gagal menyimpan ke perangkat. Data belum tersimpan; coba lagi. '+(e&&e.message||e);btn.disabled=false;btn.textContent='Coba lagi'}
  };
 }
 function ansSheet(q,c,after){
@@ -532,9 +547,17 @@ function ansSheet(q,c,after){
  w.q('sj').onclick=function(){
   var ans=w.q('an').value.trim();if(!ans){w.q('an').focus();return}
   w.sh.innerHTML='<h2>Bandingkan</h2><p class="muted">Pertanyaan</p><p>'+esc(q.question)+'</p><p class="muted">Jawaban Anda</p><p>'+esc(ans)+'</p><p class="muted">Sumber</p><p>'+(c.excerpt?'\u201c'+esc(c.excerpt)+'\u201d':'Tidak ada cuplikan tersimpan. Buka sumber di pembaca lewat detail checkpoint.')+'</p><p><b>Seberapa paham Anda? (penilaian mandiri)</b></p>'+[0,1,2,3].map(function(s){return '<button class="rub" data-s="'+s+'"><b>'+s+'</b> \u2014 '+RUB[s]+'</button>'}).join('')+'<div id="cm" class="msg err" hidden></div>';
-  w.sh.onclick=async function(e){var b=e.target.closest('[data-s]');if(!b)return;
-   try{var tm=Date.now();await db.attempts.add({id:uid(),questionId:q.id,answer:ans,selfScore:+b.dataset.s,attemptedAt:tm});await ensureSched(q.id,tm);w.x();if(after)after()}
-   catch(err){w.q('cm').hidden=false;w.q('cm').textContent='Gagal menyimpan: '+(err.message||err)}};
+  w.sh.onclick=async function(e){
+   var b=e.target.closest('[data-s]');if(!b)return;if(b.disabled)return;
+   var score=+b.dataset.s,tm=Date.now();b.disabled=true;
+   try{
+    await db.transaction('rw',db.attempts,db.reviews,async function(){
+     await db.attempts.add({id:uid(),questionId:q.id,answer:ans,selfScore:score,attemptedAt:tm});
+     if(!(await db.reviews.where('questionId').equals(q.id).first()))await db.reviews.add({id:uid(),questionId:q.id,nextReviewAt:tm+DAY,intervalDays:IV[0],step:0,status:'new',updatedAt:tm});
+    });
+    w.x();if(after)after();
+   }catch(err){w.q('cm').hidden=false;w.q('cm').textContent='Gagal menyimpan jawaban dan jadwal review. Data belum tersimpan; coba lagi. '+(err&&err.message||err);b.disabled=false}
+  };
  };
 }
 async function hisSheet(q,after){
@@ -561,8 +584,17 @@ async function cpDetail(id,done){
    if(a==='gs'){PEND={id:c.bookId,loc:c.location};w.x();location.hash='read-'+c.bookId;return}
    if(a==='ans')ansSheet(q,c,function(){draw();done()});
    else if(a==='his')hisSheet(q,function(){draw();done()});
-   else if(a==='aq'){var f=mk();f.sh.innerHTML='<h2>Pertanyaan baru</h2>'+qFields()+'<div class="row"><button id="cx">Batal</button><button id="cv" class="primary">Simpan</button></div>';bindQ(f);f.q('cx').onclick=f.x;f.q('cv').onclick=async function(){var v=f.q('qq').value.trim();if(!v)return;await db.questions.add({id:uid(),checkpointId:id,question:v,type:f.q('qt').value});f.x();draw();done()}}
-   else if(a==='del'||a==='dc'){
+   else if(a==='aq'){
+     var f=mk();f.sh.innerHTML='<h2>Pertanyaan baru</h2>'+qFields()+'<div id="aqmsg" class="msg err" hidden></div><div class="row"><button id="cx">Batal</button><button id="cv" class="primary">Simpan</button></div>';
+     bindQ(f);f.q('cx').onclick=f.x;
+     f.q('cv').onclick=async function(){
+      var v=f.q('qq').value.trim(),btn=f.q('cv');if(!v){f.q('aqmsg').hidden=false;f.q('aqmsg').textContent='Pertanyaan tidak boleh kosong.';return}
+      if(btn.disabled)return;btn.disabled=true;
+      try{await db.questions.add({id:uid(),checkpointId:id,question:v,type:f.q('qt').value});f.x();await draw();done()}
+      catch(err){f.q('aqmsg').hidden=false;f.q('aqmsg').textContent='Gagal menyimpan pertanyaan: '+(err&&err.message||err);btn.disabled=false}
+     }
+    }
+else if(a==='del'||a==='dc'){
     if(!t.dataset.c){t.dataset.c=1;t.textContent='Yakin?';return}
     await db.transaction('rw',db.checkpoints,db.questions,db.attempts,db.reviews,async function(){
      var ids=a==='dc'?qs.map(function(x){return x.id}):[q.id];
@@ -769,13 +801,17 @@ async function bkApply(r){
 }
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){var m=document.querySelectorAll('.modal');if(m.length)m[m.length-1].remove()}});
 async function saveProg(){
- var r=R;if(!r||!r.a||!dbState.ok)return;
- var loc=r.a.loc(),p=r.a.pct();
+ var r=R;if(!r||!r.a||!dbState.ok)return false;
+ var loc,p;try{loc=r.a.loc();p=r.a.pct()}catch(e){return false}
  try{
   var old=await db.readingProgress.get('p-'+r.id);if(p==null)p=old?old.percentage:0;
-  await db.readingProgress.put({id:'p-'+r.id,bookId:r.id,location:loc,percentage:Math.round(p*10)/10,lastReadAt:Date.now()});
-  await db.books.update(r.id,{status:p>=99?'completed':'reading',updatedAt:Date.now()});
- }catch(e){var l=document.getElementById('rl');if(l)l.textContent='⚠ progres gagal disimpan'}
+  var now=Date.now();
+  await db.transaction('rw',db.readingProgress,db.books,async function(){
+   await db.readingProgress.put({id:'p-'+r.id,bookId:r.id,location:loc,percentage:Math.round(p*10)/10,lastReadAt:now});
+   await db.books.update(r.id,{status:p>=99?'completed':'reading',updatedAt:now});
+  });
+  return true;
+ }catch(e){var l=document.getElementById('rl');if(l)l.textContent='⚠ progres gagal disimpan: '+(e&&e.message||e);return false}
 }
 function leaveReader(){
  if(!R)return;
@@ -818,7 +854,8 @@ async function renderReader(v,id){
  $('rf').onclick=function(){d.classList.add('focus')};$('rfx').onclick=function(){d.classList.remove('focus')};
 }
 document.addEventListener('keydown',function(e){if(!R||!R.a||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight')R.a.next();if(e.key==='ArrowLeft')R.a.prev()});
-document.addEventListener('visibilitychange',function(){if(document.hidden)saveProg()});
+document.addEventListener('visibilitychange',function(){if(document.hidden){saveProg();sessSave()}});
+window.addEventListener('pagehide',function(){saveProg();sessSave()});
 window.addEventListener('error',function(e){if(document.getElementById('msgs')){LS.msgs.push({ok:0,t:'Error: '+e.message});paint()}});
 window.addEventListener('unhandledrejection',function(e){if(document.getElementById('msgs')){LS.msgs.push({ok:0,t:'Error: '+(e.reason&&e.reason.message||e.reason)});paint()}});
 // PWA install prompt and service worker registration.
