@@ -452,7 +452,7 @@ function wireAnn(me,a){
  var done=function(){P=null;$('sb').hidden=true;a.clearSel()};
  $('sbx').onclick=done;
  $('sbh').onclick=function(){if(P)addAnn(me,P,'idea','').then(done).catch(function(){})};
- $('sbn').onclick=function(){var s=P;if(!s)return;noteSheet({title:'Catatan baru',cat:'idea',lab:'Catatan Anda',val:'',onSave:function(c,t){addAnn(me,s,c,t).then(done)}})};
+ $('sbn').onclick=function(){var s=P;if(!s)return;noteSheet({title:'Catatan baru',cat:'idea',lab:'Catatan Anda',val:'',onSave:function(c,t){return addAnn(me,s,c,t).then(done)}})};
 }
 async function openList(me,tab){
  var m=document.createElement('div'),sh=document.createElement('div');m.className='modal';sh.className='sheet';m.appendChild(sh);
