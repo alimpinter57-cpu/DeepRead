@@ -567,7 +567,7 @@ async function hisSheet(q,after){
   w.sh.innerHTML='<h2>Riwayat jawaban</h2><p class="muted">'+esc(q.question)+'</p>'+(at.length?at.map(function(a){return '<div class="li"><b>Skor '+a.selfScore+'/3</b> <span class="muted">'+new Date(a.attemptedAt).toLocaleString('id-ID')+'</span><div>'+esc(a.answer)+'</div><div class="row">'+[0,1,2,3].map(function(s){return '<button data-id="'+a.id+'" data-s="'+s+'"'+(s===a.selfScore?' class="primary"':'')+' aria-label="Ubah skor ke '+s+'">'+s+'</button>'}).join('')+'</div></div>'}).join(''):'<p class="muted">Belum ada percobaan.</p>')+'<div class="row"><button id="cl">Tutup</button></div>';
   w.q('cl').onclick=w.x;
  }
- w.sh.onclick=async function(e){var b=e.target.closest('[data-s]');if(!b)return;await db.attempts.update(b.dataset.id,{selfScore:+b.dataset.s});await draw();if(after)after()};
+  w.sh.onclick=async function(e){var b=e.target.closest('[data-s]');if(!b)return;if(b.disabled)return;b.disabled=true;try{await db.attempts.update(b.dataset.id,{selfScore:+b.dataset.s});await draw();if(after)after()}catch(err){b.disabled=false;var m=w.sh.querySelector('#hm');if(!m){m=document.createElement('div');m.id='hm';m.className='msg err';w.sh.appendChild(m)}m.textContent='Gagal menyimpan perubahan skor: '+(err&&err.message||err)}};
  draw();
 }
 async function cpDetail(id,done){
@@ -596,12 +596,11 @@ async function cpDetail(id,done){
     }
 else if(a==='del'||a==='dc'){
     if(!t.dataset.c){t.dataset.c=1;t.textContent='Yakin?';return}
-    await db.transaction('rw',db.checkpoints,db.questions,db.attempts,db.reviews,async function(){
-     var ids=a==='dc'?qs.map(function(x){return x.id}):[q.id];
-     await db.attempts.where('questionId').anyOf(ids).delete();await db.reviews.where('questionId').anyOf(ids).delete();await db.questions.bulkDelete(ids);
-     if(a==='dc')await db.checkpoints.delete(id);
-    });
-    draw();done();
+     try{await db.transaction('rw',db.checkpoints,db.questions,db.attempts,db.reviews,async function(){
+      var ids=a==='dc'?qs.map(function(x){return x.id}):[q.id];
+      await db.attempts.where('questionId').anyOf(ids).delete();await db.reviews.where('questionId').anyOf(ids).delete();await db.questions.bulkDelete(ids);
+      if(a==='dc')await db.checkpoints.delete(id);
+     });await draw();done()}catch(err){var em=w.sh.querySelector('#delmsg');if(!em){em=document.createElement('div');em.id='delmsg';em.className='msg err';w.sh.appendChild(em)}em.textContent='Gagal menghapus data: '+(err&&err.message||err)}
    }
   };
  }
@@ -682,7 +681,7 @@ function allNotes(el,bs){
   var t=e.target.closest('button'),li=t&&t.closest('.li');if(!li)return;
   var x=await db.annotations.get(li.dataset.n);if(!x)return;
   if(t.dataset.a==='go'){PEND={id:x.bookId,loc:x.location};location.hash='read-'+x.bookId}
-  else if(t.dataset.a==='rm'){if(t.dataset.c){await db.annotations.delete(x.id);draw()}else{t.dataset.c=1;t.textContent='Yakin?'}}
+   else if(t.dataset.a==='rm'){if(t.dataset.c){try{await db.annotations.delete(x.id);await draw()}catch(err){var em=$('nl').querySelector('#nerr');if(!em){em=document.createElement('div');em.id='nerr';em.className='msg err';$('nl').prepend(em)}em.textContent='Gagal menghapus catatan: '+(err&&err.message||err)}}else{t.dataset.c=1;t.textContent='Yakin?'}}
   else noteSheet({title:'Edit catatan',cat:x.category,lab:'Catatan',val:x.note,onSave:async function(c,v){await db.annotations.update(x.id,{category:c,note:v,color:CAT[c][1],updatedAt:Date.now()});draw()}});
  };
  draw();
