@@ -102,10 +102,10 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 <nav aria-label="Navigasi utama" id="nav"></nav>
 <main id="view" tabindex="-1"></main>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/dexie/3.2.4/dexie.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/epub.js/0.3.93/epub.min.js"></script>
+<script src="./vendor/dexie.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/dexie/3.2.4/dexie.min.js'"></script>
+<script src="./vendor/jszip.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'"></script>
+<script src="./vendor/pdf.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'"></script>
+<script src="./vendor/epub.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/epub.js/0.3.93/epub.min.js'"></script>
 <script>
 (function(){
 var I=function(p){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>'};
@@ -360,7 +360,7 @@ RS.fs=RS.fs||100;RS.z=RS.z||1;
 function saveRS(){try{localStorage.setItem('dr-rs',JSON.stringify(RS))}catch(e){}}
 var CAT={idea:['Ide','#FACC15'],question:['Pertanyaan','#F97316'],insight:['Wawasan','#22C55E'],application:['Penerapan','#3B82F6'],connection:['Koneksi','#A855F7'],disagree:['Tidak setuju','#EF4444']};
 async function pdfAdapter(blob,el,cb){
- pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ pdfjsLib.GlobalWorkerOptions.workerSrc=(navigator.serviceWorker&&navigator.serviceWorker.controller)?new URL('./vendor/pdf.worker.min.js',document.baseURI).href:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
  var doc=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
  var wr=document.createElement('div'),cv=document.createElement('canvas'),hl=document.createElement('div'),tl=document.createElement('div');
  wr.className='pw';cv.className='pdfc';hl.className='hlL';tl.className='textLayer';
