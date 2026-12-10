@@ -1,29 +1,23 @@
-# DeepRead — perbaikan akses saat dibuka offline
+# DeepRead — revisi PWA offline v4
 
-Paket ini memperbaiki jalur utama yang bermasalah: **membuka DeepRead ketika perangkat sudah offline**, bukan hanya membaca buku setelah aplikasi terbuka.
+## Masalah yang diperbaiki
+Service worker sebelumnya membatalkan seluruh proses instalasi jika satu saja CDN library gagal diunduh. Akibatnya, walaupun halaman sempat dibuka dan buku sudah diimpor, service worker bisa tidak pernah aktif sehingga aplikasi gagal diluncurkan saat perangkat sudah offline.
 
-## Perubahan
-- Service worker didaftarkan lebih awal di bagian `<head>`, sehingga pemasangan cache dimulai sebelum script pembaca eksternal diminta.
-- Cache app shell menggunakan URL absolut berdasarkan `serviceWorker.scope`, sehingga mendukung GitHub Pages pada alamat root maupun subfolder.
-- Fallback navigasi offline mencocokkan URL aplikasi tanpa bergantung pada query string.
-- Dexie, JSZip, PDF.js, PDF.js worker, dan EPUB.js diperlakukan sebagai dependensi wajib. Service worker tidak mengaktifkan versi baru sebagai siap-offline bila salah satu gagal diunduh.
-- Versi cache dinaikkan ke `deepread-pwa-v3` agar cache versi sebelumnya tidak menutupi perbaikan.
-- Referensi ikon disesuaikan dengan folder `icon/` yang memang ada di repository.
-- Database IndexedDB dan data buku tidak dihapus atau diubah oleh service worker.
+## Perubahan v4
+- Service worker tetap aktif dan menyimpan app shell meskipun salah satu CDN library gagal sementara.
+- Lima library pembaca (Dexie, JSZip, PDF.js, PDF.js Worker, EPUB.js) dimirror ke URL same-origin di Cache Storage.
+- Tag script menggunakan URL lokal terlebih dahulu dan fallback CDN ketika salinan lokal belum ada saat kunjungan online pertama.
+- PDF.js menggunakan worker same-origin setelah halaman dikendalikan Service Worker.
+- Cache versi dinaikkan ke `deepread-pwa-v4`.
+- Tidak menghapus IndexedDB, buku, catatan, atau progres membaca.
 
-## Cara memasang
-1. Deploy perubahan ini ke GitHub Pages / hosting HTTPS.
-2. Saat masih online, buka DeepRead dan tunggu instalasi service worker selesai. Muat ulang satu kali.
-3. Tutup tab/aplikasi, aktifkan mode pesawat, lalu buka kembali dari URL atau ikon aplikasi.
+## Prosedur tes
+1. Deploy commit/PR ini ke GitHub Pages.
+2. Buka aplikasi saat online dan tunggu beberapa detik.
+3. Muat ulang satu kali agar halaman berada di bawah kendali Service Worker terbaru.
+4. Di Chrome Android, buka info situs > penyimpanan dan pastikan jangan menghapus data situs.
+5. Aktifkan mode pesawat lalu buka URL atau ikon DeepRead.
+6. Pastikan halaman tampil, daftar buku lama muncul, PDF dapat dibaca, dan progres tetap tersimpan.
 
-## Tes yang menentukan
-- Dengan mode pesawat aktif, DeepRead harus menampilkan halaman aplikasi, bukan halaman error browser.
-- Perpustakaan harus menampilkan buku yang sudah tersimpan di perangkat tersebut.
-- Buka PDF lama dan pindah halaman; lakukan juga untuk EPUB bila ada.
-- Periksa catatan dan progres membaca.
-
-## Batasan penting
-- Service worker tidak dapat menyiapkan aplikasi dari kunjungan pertama yang benar-benar offline. Perangkat harus mengunjungi versi baru saat online setidaknya sekali agar cache v3 dapat dipasang.
-- Data PDF/EPUB tetap lokal di IndexedDB browser/origin. Jangan hapus data situs atau penyimpanan browser; hal itu dapat menghapus buku.
-- Jika service worker v3 gagal dipasang karena CDN gagal diakses saat persiapan, versi lama tetap aktif. Sambungkan internet dan muat ulang untuk mencoba lagi.
-- Pengujian nyata mode pesawat tetap harus dilakukan pada perangkat dan hosting pengguna.
+## Catatan
+Service Worker hanya dapat dipasang setelah situs dibuka setidaknya sekali dalam keadaan online. Jika sebuah CDN tidak dapat diakses selama persiapan, app shell tetap dapat dipasang; library yang belum tersimpan akan dicoba lagi saat permintaan berikutnya ketika online. Pengujian mode pesawat pada perangkat nyata tetap diperlukan.
