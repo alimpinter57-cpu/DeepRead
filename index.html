@@ -7,7 +7,15 @@
 <meta name="theme-color" content="#0D1117">
 <meta name="description" content="Pembaca buku pribadi yang dapat digunakan secara offline.">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icons/icon-192.png" sizes="192x192">
+<!-- Start service-worker installation early, before external reader scripts load. -->
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+    .then(function (registration) { registration.update().catch(function () {}); })
+    .catch(function (error) { console.warn('DeepRead offline setup failed:', error); });
+}
+</script>
+<link rel="icon" href="./icon/icon-192.png" sizes="192x192">
 <meta name="claude:search" content="DeepRead adalah aplikasi membaca buku pribadi (Fase 0 sampai 6) dengan lima bagian navigasi: Beranda, Perpustakaan, Membaca, Pemahaman, serta Catatan dan Review. Pengguna mengimpor buku PDF dan EPUB ke penyimpanan lokal IndexedDB, mencari, mengurutkan, mengubah dan menghapus buku, membaca dokumen di pembaca PDF dan EPUB dengan progres tersimpan, highlight, bookmark, dan catatan berkategori, sesi membaca berwaktu, jadwal review berjarak, serta ekspor dan pemulihan cadangan data, serta checkpoint pertanyaan recall dengan evaluasi mandiri, serta mengganti tema gelap atau terang, dan halaman Semua catatan yang bisa dicari dan difilter. Tampilan memakai kartu bento grid. Tampilan minimalis, mirip aplikasi e-reader bernuansa gelap.">
 <style>
 :root{--bg:#0D1117;--bg2:#161B22;--surface:#212833;--accent:#3B82F6;--text:#F1F5F9;--muted:#94A3B8;--ok:#16A34A;--warn:#F59E0B;--err:#EF4444;--border:#2d3644;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -826,11 +834,7 @@ document.addEventListener('click',function(e){
  }
 });
 window.addEventListener('appinstalled',function(){installPrompt=null;var b=document.getElementById('installApp');if(b)b.hidden=true});
-if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
- window.addEventListener('load',function(){
-  navigator.serviceWorker.register('./sw.js').catch(function(e){console.warn('PWA service worker gagal:',e)});
- });
-}
+
 setTheme(theme());
 window.addEventListener('hashchange',route);
 window.addEventListener('online',route);
