@@ -91,6 +91,7 @@ textarea{background:var(--surface);color:var(--text);border:1px solid var(--bord
 .sb[hidden]{display:none}.sbt{flex:1;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
 .li{border:1px solid var(--border);border-radius:16px;padding:10px;margin-top:8px}
 .rb button{padding:0 10px;font-size:13px}
+#ri[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}#ri i{font-family:Georgia,serif;font-weight:700}
 button.tile{text-align:left;font:inherit;height:auto}
 .rub{display:block;width:100%;text-align:left;margin-top:8px;height:auto;padding:10px}
 .row{flex-wrap:wrap}.row button{min-width:70px}#rs{flex-wrap:wrap}
@@ -356,7 +357,7 @@ async function renderHome(v){
 }
 /* ===== FASE 2: READER ===== */
 var R=null,rtm=0,RS=(function(){try{return JSON.parse(localStorage.getItem('dr-rs'))||{}}catch(e){return{}}})();
-RS.fs=RS.fs||100;RS.z=RS.z||1;
+RS.fs=RS.fs||100;RS.z=RS.z||1;RS.italic=!!RS.italic;
 function saveRS(){try{localStorage.setItem('dr-rs',JSON.stringify(RS))}catch(e){}}
 var CAT={idea:['Ide','#FACC15'],question:['Pertanyaan','#F97316'],insight:['Wawasan','#22C55E'],application:['Penerapan','#3B82F6'],connection:['Koneksi','#A855F7'],disagree:['Tidak setuju','#EF4444']};
 async function pdfAdapter(blob,el,cb){
@@ -405,6 +406,7 @@ async function epubAdapter(blob,el,cb){
  var a={toc:[],loc:function(){return cfi},pct:function(){return ready?pc:null},label:function(){return ready?Math.round(pc)+'%':'\u2026'},
   go:function(l){return rd.display(l||undefined)},next:function(){return rd.next()},prev:function(){return rd.prev()},
   size:function(d){RS.fs=Math.min(200,Math.max(70,RS.fs+d*10));saveRS();rd.themes.fontSize(RS.fs+'%')},
+  italic:function(on){rd.themes.override('font-style',on?'italic':'normal')},
   theme:function(){var d=document.documentElement.getAttribute('data-theme')==='dark';rd.themes.override('color',d?'#F1F5F9':'#0F172A');rd.themes.override('background',d?'#0D1117':'#F8FAFC')},
   onSelect:function(f){onsel=f},
   clearSel:function(){try{rd.getContents().forEach(function(c){c.window.getSelection().removeAllRanges()})}catch(e){}},
@@ -417,7 +419,7 @@ async function epubAdapter(blob,el,cb){
  rd.on('relocated',function(l){cfi=l.start.cfi;if(ready)pc=bk.locations.percentageFromCfi(cfi)*100;cb()});
  rd.on('selected',function(range){var r=rd.getRange(range),t=r?r.toString().trim():'';if(t&&onsel)onsel({text:t,loc:range,anchor:''})});
  try{a.toc=(await bk.loaded.navigation).toc}catch(e){}
- a.theme();rd.themes.fontSize(RS.fs+'%');
+ a.theme();rd.themes.fontSize(RS.fs+'%');a.italic(RS.italic);
  bk.locations.generate(1024).then(function(){ready=true;pc=bk.locations.percentageFromCfi(cfi)*100;cb()}).catch(function(){});
  return a;
 }
@@ -828,7 +830,7 @@ async function renderReader(v,id){
  var b=dbState.ok?await db.books.get(id):null;
  if(!b){v.innerHTML=header('Membaca')+'<div class="card"><p class="muted">Buku tidak ditemukan.</p><a href="#library">Ke Perpustakaan</a></div>';bindTheme();return}
  var d=document.createElement('div');d.className='rd';d.id='rd';
- d.innerHTML='<div class="rb" id="rt"><a href="#library" class="ib" aria-label="Kembali ke perpustakaan">←</a><b class="rtt" id="rtt"></b><span id="rl" class="muted"></span><button id="rbk">Tandai</button><button id="rls">Daftar</button><button id="rg" aria-label="Pengaturan tampilan">Aa</button></div><div class="rb" id="rs" hidden><button id="rm1" aria-label="Perkecil">−</button><span class="muted">Ukuran</span><button id="rp1" aria-label="Perbesar">+</button><button id="rth">Tema</button><button id="rf">Fokus</button><button id="rss"></button><span class="muted" id="rst"></span><button id="rse" hidden>Selesai</button><button id="rcp">Checkpoint</button></div><div class="rc" id="rc"><p class="muted" id="rmsg" role="status">Memuat dokumen…</p></div><div class="rb" id="rbm"><button id="rp">‹ Sebelumnya</button><span id="rx"></span><button id="rn">Berikutnya ›</button></div><div class="sb" id="sb" hidden><span id="sbt" class="sbt"></span><button id="sbh">Highlight</button><button id="sbn">Catatan</button><button id="sbx" aria-label="Tutup">\u2715</button></div><button class="fx" id="rfx">Keluar fokus</button>';
+ d.innerHTML='<div class="rb" id="rt"><a href="#library" class="ib" aria-label="Kembali ke perpustakaan">←</a><b class="rtt" id="rtt"></b><span id="rl" class="muted"></span><button id="rbk">Tandai</button><button id="rls">Daftar</button><button id="rg" aria-label="Pengaturan tampilan">Aa</button></div><div class="rb" id="rs" hidden><button id="rm1" aria-label="Perkecil">−</button><span class="muted">Ukuran</span><button id="rp1" aria-label="Perbesar">+</button><button id="ri" aria-label="Miringkan teks" aria-pressed="false" title="Miringkan teks"><i>I</i></button><button id="rth">Tema</button><button id="rf">Fokus</button><button id="rss"></button><span class="muted" id="rst"></span><button id="rse" hidden>Selesai</button><button id="rcp">Checkpoint</button></div><div class="rc" id="rc"><p class="muted" id="rmsg" role="status">Memuat dokumen…</p></div><div class="rb" id="rbm"><button id="rp">‹ Sebelumnya</button><span id="rx"></span><button id="rn">Berikutnya ›</button></div><div class="sb" id="sb" hidden><span id="sbt" class="sbt"></span><button id="sbh">Highlight</button><button id="sbn">Catatan</button><button id="sbx" aria-label="Tutup">\u2715</button></div><button class="fx" id="rfx">Keluar fokus</button>';
  document.body.appendChild(d);
  var $=function(i){return document.getElementById(i)},rc=$('rc'),msg=$('rmsg');
  $('rtt').textContent=b.title;
@@ -838,6 +840,7 @@ async function renderReader(v,id){
   var a=b.format==='pdf'?await pdfAdapter(b.fileBlob,rc,cb):await epubAdapter(b.fileBlob,rc,cb);
   if(R!==me){a.destroy();return}
   me.a=a;msg.remove();wireAnn(me,a);
+  var ib=$('ri');ib.disabled=b.format!=='epub';ib.title=b.format==='epub'?'Miringkan teks':'Format miring tersedia untuk EPUB';ib.setAttribute('aria-pressed',String(b.format==='epub'&&RS.italic));if(b.format==='epub')a.italic(RS.italic);
   if(b.format==='pdf'){$('rx').innerHTML='<input id="pn" type="number" min="1" max="'+a.total+'" aria-label="Halaman" style="width:72px">';$('pn').onchange=function(){a.go(this.value)}}
   else if(a.toc&&a.toc.length){$('rx').innerHTML='<select id="tc" aria-label="Daftar bab" style="max-width:150px"><option value="">Bab…</option>'+a.toc.map(function(t){return '<option value="'+esc(t.href)+'">'+esc((t.label||'').trim())+'</option>'}).join('')+'</select>';$('tc').onchange=function(){if(this.value)a.go(this.value)}}
   await refresh(me);var pr=await db.readingProgress.where('bookId').equals(id).first();
@@ -849,6 +852,7 @@ async function renderReader(v,id){
  $('rcp').onclick=function(){cpSheet(me)};$('rss').onclick=function(){sessToggle(me)};$('rse').onclick=function(){sessEnd(me)};sessLoad(me);
  $('rbk').onclick=function(){addBm(me)};$('rls').onclick=function(){openList(me,'bm')};
  $('rg').onclick=function(){$('rs').hidden=!$('rs').hidden};
+ $('ri').onclick=function(){if(!me.a||b.format!=='epub')return;RS.italic=!RS.italic;saveRS();me.a.italic(RS.italic);this.setAttribute('aria-pressed',String(RS.italic));};
  $('rth').onclick=function(){setTheme(theme()==='dark'?'light':'dark');me.a&&me.a.theme()};
  $('rf').onclick=function(){d.classList.add('focus')};$('rfx').onclick=function(){d.classList.remove('focus')};
 }
