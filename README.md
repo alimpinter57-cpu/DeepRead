@@ -9,6 +9,7 @@ Service worker sebelumnya membatalkan seluruh proses instalasi jika satu saja CD
 - Tag script menggunakan URL lokal terlebih dahulu dan fallback CDN ketika salinan lokal belum ada saat kunjungan online pertama.
 - PDF.js menggunakan worker same-origin setelah halaman dikendalikan Service Worker.
 - Cache versi dinaikkan ke `deepread-pwa-v4`.
+- Pengaturan `Aa` pada pembaca EPUB menyediakan tombol miringkan teks dan menyimpan preferensi pengguna.
 - Tidak menghapus IndexedDB, buku, catatan, atau progres membaca.
 
 ## Prosedur tes
